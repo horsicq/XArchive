@@ -8206,8 +8206,6 @@ static void MEM_wildCopy(void* dstPtr, const void* srcPtr, void* dstEnd)
    - LZ5 source repository : https://github.com/inikep/lz5
    - LZ5 public forum : https://groups.google.com/forum/#!forum/lz5c
 */
-#pragma once
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -8759,9 +8757,6 @@ static const LZ5HC_parameters LZ5HC_defaultParameters[LZ5HC_MAX_CLEVEL+1] =
    - LZ5 source repository : https://github.com/inikep/lz5
    - LZ5 public forum : https://groups.google.com/forum/#!forum/lz5c
 */
-#pragma once
-
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -12248,9 +12243,6 @@ You can contact the author at :
    - LZ5 source repository : https://github.com/inikep/lz5
    - LZ5 public forum : https://groups.google.com/forum/#!forum/lz5c
 */
-
-#pragma once
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -12304,9 +12296,6 @@ extern "C" {
  * All related operations, including memory management, are handled internally by the library.
  * You don't need lz5.h when using lz5frame.h.
  * */
-
-#pragma once
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -27311,9 +27300,6 @@ You can contact the author at :
    You can contact the author at :
    - Lizard source repository : https://github.com/inikep/lizard
 */
-
-#pragma once
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -27368,9 +27354,6 @@ extern "C" {
  * All related operations, including memory management, are handled internally by the library.
  * You don't need lizard_compress.h when using lizard_frame.h.
  * */
-
-#pragma once
-
 #if defined (__cplusplus)
 extern "C" {
 #endif
