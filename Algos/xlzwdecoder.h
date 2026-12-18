@@ -29,6 +29,7 @@ class XLZWDecoder : public QObject {
 public:
     explicit XLZWDecoder(QObject *parent = nullptr);
     static bool decompress_pdf(XBinary::DATAPROCESS_STATE *pDecompressState, XBinary::PDSTRUCT *pPdStruct = nullptr);
+    static bool decompress_pdf_early(XBinary::DATAPROCESS_STATE *pDecompressState, XBinary::PDSTRUCT *pPdStruct, int earlyChange);
     static bool decompress_zoo(XBinary::DATAPROCESS_STATE *pDecompressState, XBinary::PDSTRUCT *pPdStruct = nullptr);
 };
 

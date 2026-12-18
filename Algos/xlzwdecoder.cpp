@@ -347,12 +347,18 @@ XLZWDecoder::XLZWDecoder(QObject *parent) : QObject(parent)
 // Streaming PDF LZWDecode implementation.
 bool XLZWDecoder::decompress_pdf(XBinary::DATAPROCESS_STATE *pDecompressState, XBinary::PDSTRUCT *pPdStruct)
 {
+    return decompress_pdf_early(pDecompressState, pPdStruct, -1);
+}
+
+bool XLZWDecoder::decompress_pdf_early(XBinary::DATAPROCESS_STATE *pDecompressState, XBinary::PDSTRUCT *pPdStruct, int earlyChange)
+{
+    if (earlyChange < -1 || earlyChange > 1) return false;
     if (!pDecompressState || !pDecompressState->pDeviceInput || !pDecompressState->pDeviceOutput) return false;
 
     Algo_utils::prepareState(pDecompressState);
     if (pDecompressState->bReadError || pDecompressState->bWriteError || !XBinary::isPdStructNotCanceled(pPdStruct)) return false;
 
-    const int nResult = lzwDecodeDevice(pDecompressState, pPdStruct);
+    const int nResult = lzwDecodeDevice(pDecompressState, pPdStruct, earlyChange);
 
     const bool bConsumedBoundedInput = (pDecompressState->nInputLimit == -1) || (pDecompressState->nCountInput == pDecompressState->nInputLimit);
 
