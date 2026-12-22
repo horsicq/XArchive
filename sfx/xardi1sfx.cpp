@@ -162,7 +162,7 @@ bool XARDI1SFX::acceptRecordAt(qint64 nRecordOffset, qint64 nStreamEnd, HEADER *
 
     const quint32 nCompressedSize = qFromLittleEndian<quint32>(pData + ARDI1_OFF_COMPRESSEDSIZE);
     if (nCompressedSize == 0) return false;
-    if (static_cast<qint64>(nCompressedSize) > std::numeric_limits<qint64>::max() - (nRecordOffset + ARDI1_RECORD_SIZE)) return false;
+    if (static_cast<qint64>(nCompressedSize) > (std::numeric_limits<qint64>::max)() - (nRecordOffset + ARDI1_RECORD_SIZE)) return false;
     if (nRecordOffset + ARDI1_RECORD_SIZE + static_cast<qint64>(nCompressedSize) != nStreamEnd) return false;
 
     HEADER header = {};
@@ -342,7 +342,7 @@ bool XARDI1SFX::parseContext(CONTEXT *pContext, PDSTRUCT *pPdStruct)
     qint64 nPrologueSize = -1;
     QString sLabel;
     if (measurePrologue(context.header, &nPrologueSize, &sLabel, pPdStruct) && guardedSource) {
-        if ((nPrologueSize >= 0) && (nPrologueSize <= std::numeric_limits<qint64>::max() - context.header.nImageSize)) {
+        if ((nPrologueSize >= 0) && (nPrologueSize <= (std::numeric_limits<qint64>::max)() - context.header.nImageSize)) {
             context.nPrologueSize = nPrologueSize;
             context.nBlockSize = nPrologueSize + context.header.nImageSize;
             context.sLabel = sLabel;
