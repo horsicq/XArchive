@@ -42,7 +42,7 @@
 // implies ends precisely where the trailer begins:
 //
 //     +0x00  quint16  bytes per sector, 512 on every known build
-//     +0x02  quint8   sectors per cluster        \
+//     +0x02  quint8   sectors per cluster         |
 //     +0x03  quint16  reserved sectors            |  a verbatim copy of the
 //     +0x05  quint8   number of FATs              |  image's DOS BPB, used
 //     +0x06  quint16  root directory entries      |  by the stub to format
