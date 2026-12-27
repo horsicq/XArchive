@@ -601,15 +601,14 @@ bool sqfsFileData(SQUASH *pSquash, MetaStream *pStream, bool bExtended, const QS
     qToLittleEndian<quint32>((quint32)pSquash->super.nCompressor, pHeader + 16);
 
     for (qint32 i = 0; i < listChunks.count(); i++) {
-        QByteArray baChunk(XSquashFSDecoder::CHUNK_SIZE, (char)0);
-        quint8 *pChunk = (quint8 *)baChunk.data();
+        quint8 pChunk[XSquashFSDecoder::CHUNK_SIZE] = {};
         const qint64 nRelative = (listChunks.at(i).nKind == SQFS_KIND_SPARSE) ? 0 : (listChunks.at(i).nOffset - member.nSpanOffset);
         qToLittleEndian<quint64>((quint64)nRelative, pChunk);
         qToLittleEndian<quint64>((quint64)listChunks.at(i).nOnDisk, pChunk + 8);
         qToLittleEndian<quint64>((quint64)listChunks.at(i).nOutSize, pChunk + 16);
         qToLittleEndian<quint32>((quint32)listChunks.at(i).nSkip, pChunk + 24);
         qToLittleEndian<quint32>((quint32)listChunks.at(i).nKind, pChunk + 28);
-        baDescriptor.append(baChunk);
+        baDescriptor.append(reinterpret_cast<const char *>(pChunk), XSquashFSDecoder::CHUNK_SIZE);
     }
     member.baDescriptor = baDescriptor;
 

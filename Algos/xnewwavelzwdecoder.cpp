@@ -20,6 +20,8 @@
  */
 #include "xnewwavelzwdecoder.h"
 
+#include <vector>
+
 namespace {
 
 const qint32 N_CLEAR_CODE = 0x100;
@@ -83,9 +85,8 @@ bool XNewWaveLZWDecoder::decode(const QByteArray &baPacked, qint64 nUncompressed
     if (baPacked.isEmpty()) return (nUncompressedSize == 0);
 
     QVector<qint32> vecPrefix(N_CAPACITY, 0);
-    QByteArray baSuffix(N_CAPACITY, (char)0);
-    quint8 *pSuffix = (quint8 *)baSuffix.data();
-    for (qint32 i = 0; i < 256; ++i) pSuffix[i] = (quint8)i;
+    std::vector<quint8> vecSuffix(N_CAPACITY, 0);
+    for (qint32 i = 0; i < 256; ++i) vecSuffix[i] = (quint8)i;
 
     QByteArray baOut;
     baOut.reserve((qint32)nUncompressedSize);
@@ -136,7 +137,7 @@ bool XNewWaveLZWDecoder::decode(const QByteArray &baPacked, qint64 nUncompressed
             qint32 nGuard = 0;
             while (nCurrent > 0xff) {
                 if ((nCurrent >= N_CAPACITY) || (++nGuard > N_CAPACITY)) return false;
-                baStack.append((char)pSuffix[nCurrent]);
+                baStack.append((char)vecSuffix[nCurrent]);
                 nCurrent = vecPrefix[nCurrent];
             }
             baStack.append((char)(quint8)nCurrent);
@@ -145,7 +146,7 @@ bool XNewWaveLZWDecoder::decode(const QByteArray &baPacked, qint64 nUncompressed
 
             if (nFree < N_CAPACITY) {
                 vecPrefix[nFree] = nPrevious;
-                pSuffix[nFree] = (quint8)nCurrent;
+                vecSuffix[nFree] = (quint8)nCurrent;
                 ++nFree;
             }
 

@@ -6,6 +6,7 @@
 
 #include <QVector>
 #include <QtEndian>
+#include <cstring>
 
 namespace {
 const qint64 PCS_MAX_OUTPUT = 0x20000000;  // 512 MiB sanity cap
@@ -135,9 +136,8 @@ quint32 pcsSwap32(quint32 nValue)
     return ((nValue & 0x000000ffU) << 24) | ((nValue & 0x0000ff00U) << 8) | ((nValue & 0x00ff0000U) >> 8) | ((nValue & 0xff000000U) >> 24);
 }
 
-void pcsFixHeaderByteOrder(QByteArray *pbaHeader)
+void pcsFixHeaderByteOrder(quint8 (&pData)[PCS_HEADER_SIZE])
 {
-    uchar *pData = reinterpret_cast<uchar *>(pbaHeader->data());
     const int nDwordOffsets[7] = {4, 8, 0x18, 0x1c, 0x20, 0x24, 0x38};
     for (qint32 i = 0; i < 7; ++i) {
         const quint32 nValue = pcsSwap32(qFromLittleEndian<quint32>(pData + nDwordOffsets[i]));
@@ -294,16 +294,15 @@ bool XPCSecureDecoder::tryHeader(const QByteArray &baHeader, quint64 nKey, qint3
     quint64 subkeys[16] = {};
     pcsSubkeys(nKey, subkeys);
 
-    QByteArray baPlain = baHeader.left(PCS_HEADER_SIZE);
     const quint8 *pSource = reinterpret_cast<const quint8 *>(baHeader.constData());
-    quint8 *pTarget = reinterpret_cast<quint8 *>(baPlain.data());
+    quint8 pData[PCS_HEADER_SIZE];
+    std::memcpy(pData, pSource, sizeof(pData));
     // Bytes 4..59 are the encrypted region: seven blocks; 0..3 is the ASCII
     // signature and 60..67 the plaintext password verifier.
     for (qint32 i = 0; i < 7; ++i) {
-        pcsDecryptBlock(pSource + 4 + i * 8, pTarget + 4 + i * 8, subkeys, nRounds);
+        pcsDecryptBlock(pSource + 4 + i * 8, pData + 4 + i * 8, subkeys, nRounds);
     }
 
-    const uchar *pData = reinterpret_cast<const uchar *>(baPlain.constData());
     const quint32 nHigh = qFromLittleEndian<quint32>(pData + 0x28) ^ qFromLittleEndian<quint32>(pData + 0x30);
     const quint32 nLow = qFromLittleEndian<quint32>(pData + 0x2c) ^ qFromLittleEndian<quint32>(pData + 0x34);
     // "SeaHawks", split across two XOR pairs.
@@ -315,8 +314,8 @@ bool XPCSecureDecoder::tryHeader(const QByteArray &baHeader, quint64 nKey, qint3
     const quint16 nSwapped = static_cast<quint16>(((nPayloadRounds & 0x00ffU) << 8) | (nPayloadRounds >> 8));
     if (nSwapped > PC_SECURE_MAX_ROUNDS) return false;
 
-    pcsFixHeaderByteOrder(&baPlain);
-    *pbaHeader = baPlain;
+    pcsFixHeaderByteOrder(pData);
+    *pbaHeader = QByteArray(reinterpret_cast<const char *>(pData), PCS_HEADER_SIZE);
     return true;
 }
 

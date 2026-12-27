@@ -26,6 +26,7 @@ namespace {
 const qint32 IMP_EMPTY = -0x120;
 const qint32 IMP_SLACK = 0x200;
 const qint32 IMP_LITERAL_SYMBOLS = 0x120;
+const qint32 IMP_DEFAULT_LENGTHS = 0x158;
 const qint32 IMP_CL_SYMBOLS = 0x15;
 const qint32 IMP_BWT_SYMBOLS = 0x102;
 const qint32 IMP_MAX_MULTIPLIER = 0x1000000;
@@ -266,7 +267,7 @@ qint32 impDecodeSymbol(ImpBitReader *pReader, const QVector<qint32> &listTable, 
 }
 
 // -------------------------------------------------- code length array ------
-void impDefaultLengths(quint8 *pOut, qint64 nWindow)
+void impDefaultLengths(quint8 (&pOut)[IMP_DEFAULT_LENGTHS], qint64 nWindow)
 {
     for (qint32 i = 0x00; i < 0xf4; ++i) pOut[i] = 8;
     for (qint32 i = 0xf4; i < 0x105; ++i) pOut[i] = 9;
@@ -281,7 +282,7 @@ void impDefaultLengths(quint8 *pOut, qint64 nWindow)
         for (qint32 i = 0x120; i < 0x136; ++i) pOut[i] = 5;
         for (qint32 i = 0x136; i < 0x14a; ++i) pOut[i] = 6;
     }
-    for (qint32 i = 0x14a; i < 0x158; ++i) pOut[i] = 4;
+    for (qint32 i = 0x14a; i < IMP_DEFAULT_LENGTHS; ++i) pOut[i] = 4;
     pOut[0x14a] = 3;
     pOut[0x14b] = 3;
 }
@@ -290,8 +291,10 @@ bool impReadLengths(ImpBitReader *pReader, QByteArray *pbaOut, qint32 nStride, q
 {
     quint8 *pOut = (quint8 *)pbaOut->data();
     if (nTables == 0) {
-        if (pbaOut->size() < 0x158) return false;
-        impDefaultLengths(pOut, nWindow);
+        if (pbaOut->size() < IMP_DEFAULT_LENGTHS) return false;
+        quint8 arrDefault[IMP_DEFAULT_LENGTHS];
+        impDefaultLengths(arrDefault, nWindow);
+        memcpy(pOut, arrDefault, sizeof(arrDefault));
         return true;
     }
 
@@ -436,7 +439,7 @@ bool impLzDecode(ImpBitReader *pReader, quint8 *pBuffer, qint64 nBufferSize, qin
     qint32 nTables = (qint32)pReader->get(6);
     if (pReader->isError()) return false;
 
-    const qint64 nAlloc = nTables ? ((qint64)nStride * nTables) : 0x158;
+    const qint64 nAlloc = nTables ? ((qint64)nStride * nTables) : IMP_DEFAULT_LENGTHS;
     if (nAlloc > 0x00400000) return false;
     QByteArray baLengths((int)(nAlloc + nStride + IMP_SLACK), (char)0);
     if (!impReadLengths(pReader, &baLengths, nStride, nTables, nStart + nBlockLength)) return false;

@@ -20,6 +20,8 @@
  */
 #include "xpakleodecoder.h"
 
+#include <vector>
+
 namespace {
 const qint32 LEO_CAPACITY = 0x8000;
 const qint32 LEO_FIRST_FREE = 0x103;
@@ -70,14 +72,11 @@ bool XPAKLEODecoder::decode(const QByteArray &baPacked, qint64 nUncompressedSize
 
     LeoBitReader reader((const quint8 *)baPacked.constData(), baPacked.size());
 
-    QByteArray baPrefix(LEO_CAPACITY * (qint32)sizeof(quint16), (char)0);
-    QByteArray baSuffix(LEO_CAPACITY, (char)0);
-    quint16 *pPrefix = (quint16 *)baPrefix.data();
-    quint8 *pSuffix = (quint8 *)baSuffix.data();
-    for (qint32 i = 0; i < 256; ++i) pSuffix[i] = (quint8)i;
+    std::vector<quint16> vecPrefix(LEO_CAPACITY, 0);
+    std::vector<quint8> vecSuffix(LEO_CAPACITY, 0);
+    for (qint32 i = 0; i < 256; ++i) vecSuffix[i] = (quint8)i;
 
-    QByteArray baStack(LEO_CAPACITY, (char)0);
-    quint8 *pStack = (quint8 *)baStack.data();
+    std::vector<quint8> vecStack(LEO_CAPACITY, 0);
 
     QByteArray baOut;
     qint64 nLeft = nUncompressedSize;
@@ -125,7 +124,7 @@ bool XPAKLEODecoder::decode(const QByteArray &baPacked, qint64 nUncompressedSize
             qint32 nStackSize = 0;
             qint32 c = nCurrent;
             if (nCurrent >= nFree) {  // KwKwK
-                pStack[nStackSize++] = (quint8)nFirst;
+                vecStack[nStackSize++] = (quint8)nFirst;
                 c = nPrevious;
             }
             bool bBad = false;
@@ -134,8 +133,8 @@ bool XPAKLEODecoder::decode(const QByteArray &baPacked, qint64 nUncompressedSize
                     bBad = true;
                     break;
                 }
-                pStack[nStackSize++] = pSuffix[c];
-                c = pPrefix[c];
+                vecStack[nStackSize++] = vecSuffix[c];
+                c = vecPrefix[c];
             }
             if (bBad) {
                 bDone = true;
@@ -145,17 +144,17 @@ bool XPAKLEODecoder::decode(const QByteArray &baPacked, qint64 nUncompressedSize
                 bDone = true;
                 break;
             }
-            pStack[nStackSize++] = (quint8)c;
+            vecStack[nStackSize++] = (quint8)c;
             nFirst = c;
 
             for (qint32 i = nStackSize - 1; i >= 0; --i) {
-                baOut.append((char)pStack[i]);
+                baOut.append((char)vecStack[i]);
                 if (nLeft > 0) --nLeft;
             }
 
             if (nFree < LEO_CAPACITY) {
-                pPrefix[nFree] = (quint16)nPrevious;
-                pSuffix[nFree] = (quint8)nFirst;
+                vecPrefix[nFree] = (quint16)nPrevious;
+                vecSuffix[nFree] = (quint8)nFirst;
                 ++nFree;
             }
             nPrevious = nCurrent;

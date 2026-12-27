@@ -20,6 +20,8 @@
  */
 #include "xwintersoftdecoder.h"
 
+#include <vector>
+
 namespace {
 
 // --- LZW15V ---------------------------------------------------------------
@@ -353,9 +355,8 @@ bool XWintersoftDecoder::decodeLZW15V(const QByteArray &baPacked, qint64 nUncomp
     if ((nUncompressedSize < 0) || (nUncompressedSize > 0x7fffffff)) return false;
 
     QVector<qint32> listPrefix(N_TABLE_CAP, 0);
-    QByteArray baSuffix(N_TABLE_CAP, (char)0);
-    quint8 *pSuffix = (quint8 *)baSuffix.data();
-    for (qint32 i = 0; i < 256; ++i) pSuffix[i] = (quint8)i;
+    std::vector<quint8> vecSuffix(N_TABLE_CAP, 0);
+    for (qint32 i = 0; i < 256; ++i) vecSuffix[i] = (quint8)i;
 
     qint32 nNextCode = N_FIRST_CODE;
     Lzw15vReader reader((const quint8 *)baPacked.constData(), baPacked.size());
@@ -423,7 +424,7 @@ bool XWintersoftDecoder::decodeLZW15V(const QByteArray &baPacked, qint64 nUncomp
                     bStop = true;
                     break;
                 }
-                baStack.append((char)pSuffix[nCurrent]);
+                baStack.append((char)vecSuffix[nCurrent]);
                 nCurrent = listPrefix[nCurrent];
             }
             if (bStop) break;
@@ -434,7 +435,7 @@ bool XWintersoftDecoder::decodeLZW15V(const QByteArray &baPacked, qint64 nUncomp
 
             if (nNextCode < N_TABLE_CAP) {
                 listPrefix[nNextCode] = nOldCode;
-                pSuffix[nNextCode] = (quint8)nCharacter;
+                vecSuffix[nNextCode] = (quint8)nCharacter;
                 ++nNextCode;
             }
             nOldCode = nNewCode;

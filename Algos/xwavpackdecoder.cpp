@@ -24,6 +24,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <new>
 
 namespace {
 
@@ -171,7 +173,7 @@ static bool wvWriteAll(XBinary::DATAPROCESS_STATE *pState, const quint8 *pData, 
 // Re-format decoded samples to their original little-endian byte layout, as
 // stored in the source file (APPNOTE 5.9.3: the full container sample width
 // is always encoded, so this restores the exact original bytes).
-static void wvStoreSamples(const qint32 *pSamples, qint64 nValueCount, qint32 nBytesPerSample, quint8 *pOut)
+static void wvStoreSamples(const int32_t *pSamples, qint64 nValueCount, qint32 nBytesPerSample, quint8 *pOut)
 {
     if (nBytesPerSample == 1) {
         for (qint64 i = 0; i < nValueCount; i++) pOut[i] = (quint8)(pSamples[i] + 128);
@@ -257,13 +259,10 @@ bool XWavPackDecoder::decompress(XBinary::DATAPROCESS_STATE *pDecompressState, X
     }
 
     if (bResult) {
-        QByteArray baSampleBuffer;
-        QByteArray baByteBuffer;
-        baSampleBuffer.resize(WZWV_SAMPLE_CHUNK * nChannels * (qint32)sizeof(qint32));
-        baByteBuffer.resize(WZWV_SAMPLE_CHUNK * nChannels * 4);
-        if ((baSampleBuffer.size() != WZWV_SAMPLE_CHUNK * nChannels * (qint32)sizeof(qint32)) || (baByteBuffer.size() != WZWV_SAMPLE_CHUNK * nChannels * 4)) {
-            bResult = false;
-        }
+        const qint32 nCapacity = WZWV_SAMPLE_CHUNK * nChannels;
+        std::unique_ptr<int32_t[]> pSampleBuffer(new (std::nothrow) int32_t[nCapacity]);
+        std::unique_ptr<quint8[]> pByteBuffer(new (std::nothrow) quint8[nCapacity * nBytesPerSample]);
+        if (!pSampleBuffer || !pByteBuffer) bResult = false;
 
         while (bResult) {
             if (!XBinary::isPdStructNotCanceled(pPdStruct)) {
@@ -271,13 +270,17 @@ bool XWavPackDecoder::decompress(XBinary::DATAPROCESS_STATE *pDecompressState, X
                 break;
             }
 
-            const quint32 nUnpacked = WavpackUnpackSamples(pWavpack, (int32_t *)baSampleBuffer.data(), WZWV_SAMPLE_CHUNK);
+            const quint32 nUnpacked = WavpackUnpackSamples(pWavpack, pSampleBuffer.get(), WZWV_SAMPLE_CHUNK);
             if (nUnpacked == 0) break;
+            if (nUnpacked > WZWV_SAMPLE_CHUNK) {
+                bResult = false;
+                break;
+            }
 
             const qint64 nValueCount = (qint64)nUnpacked * nChannels;
-            wvStoreSamples((const qint32 *)baSampleBuffer.constData(), nValueCount, nBytesPerSample, (quint8 *)baByteBuffer.data());
+            wvStoreSamples(pSampleBuffer.get(), nValueCount, nBytesPerSample, pByteBuffer.get());
 
-            if (!wvWriteAll(pDecompressState, (const quint8 *)baByteBuffer.constData(), nValueCount * nBytesPerSample, &nTotalWritten)) {
+            if (!wvWriteAll(pDecompressState, pByteBuffer.get(), nValueCount * nBytesPerSample, &nTotalWritten)) {
                 pDecompressState->bWriteError = true;
                 bResult = false;
             }

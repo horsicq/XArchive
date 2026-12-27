@@ -651,10 +651,7 @@ bool XPaperPortDecoder::decode(const QByteArray &packed, qint64 nUncompressedSiz
     QByteArray baOutput;
     baOutput.reserve(static_cast<qint32>(nUncompressedSize));
     const quint32 nImageSize = static_cast<quint32>(static_cast<qint64>(info.nStride) * nHeight);
-    QByteArray baHeader(PP_BMP_HEADER_SIZE, 0);
-    uchar *pHeader = reinterpret_cast<uchar *>(baHeader.data());
-    pHeader[0] = 'B';
-    pHeader[1] = 'M';
+    uchar pHeader[PP_BMP_HEADER_SIZE] = {'B', 'M'};
     qToLittleEndian<quint32>(static_cast<quint32>(PP_BMP_HEADER_SIZE + nImageSize), pHeader + 2);
     qToLittleEndian<quint32>(static_cast<quint32>(PP_BMP_HEADER_SIZE), pHeader + 10);
     qToLittleEndian<quint32>(40U, pHeader + 14);
@@ -667,7 +664,7 @@ bool XPaperPortDecoder::decode(const QByteArray &packed, qint64 nUncompressedSiz
     qToLittleEndian<quint32>(2U, pHeader + 50);
     qToLittleEndian<quint32>(0x00FFFFFFU, pHeader + 54);
     qToLittleEndian<quint32>(0x00000000U, pHeader + 58);
-    baOutput.append(baHeader);
+    baOutput.append(reinterpret_cast<const char *>(pHeader), PP_BMP_HEADER_SIZE);
 
     for (qint32 y = nHeight - 1; y >= 0; y--) {
         baOutput.append(baCanvas.constData() + static_cast<qint64>(y) * info.nStride, info.nStride);

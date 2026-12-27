@@ -41,6 +41,7 @@ const qint64 ProbeWindow = 64LL * 1024;
 const qint32 MaxNameLength = 1024;
 const qint32 MaxMembers = 65535;
 const qint32 SpbMaxDimension = 16384;
+const qint32 SpbBmpHeaderSize = 14 + 40;
 
 quint32 be32(const uchar *pData)
 {
@@ -465,7 +466,7 @@ bool XNScripterArchive::spbOutputSize(const uchar *pHeader, qint64 nHeaderSize, 
     const qint32 nHeight = be16(pHeader + 2);
     if ((nWidth < 1) || (nHeight < 1) || (nWidth > SpbMaxDimension) || (nHeight > SpbMaxDimension)) return false;
     const qint64 nStride = ((qint64)nWidth * 3 + 3) & ~(qint64)3;
-    *pnSize = 54 + nStride * nHeight;
+    *pnSize = SpbBmpHeaderSize + nStride * nHeight;
     return true;
 }
 
@@ -525,17 +526,18 @@ bool XNScripterArchive::decodeSpb(const QByteArray &baPacked, QByteArray *pResul
     const qint64 nStride = ((qint64)nWidth * 3 + 3) & ~(qint64)3;
     const qint64 nPixels = (qint64)nWidth * nHeight;
 
+    uchar pHeader[SpbBmpHeaderSize] = {'B', 'M'};
+    qToLittleEndian<quint32>((quint32)nTotalSize, pHeader + 2);
+    qToLittleEndian<quint32>(SpbBmpHeaderSize, pHeader + 10);
+    qToLittleEndian<quint32>(40, pHeader + 14);
+    qToLittleEndian<quint32>((quint32)nWidth, pHeader + 18);
+    qToLittleEndian<quint32>((quint32)nHeight, pHeader + 22);
+    qToLittleEndian<quint16>(1, pHeader + 26);
+    qToLittleEndian<quint16>(24, pHeader + 28);
+
     QByteArray baOut((int)nTotalSize, 0);
+    baOut.replace(0, SpbBmpHeaderSize, reinterpret_cast<const char *>(pHeader), SpbBmpHeaderSize);
     uchar *pOut = reinterpret_cast<uchar *>(baOut.data());
-    pOut[0] = 'B';
-    pOut[1] = 'M';
-    qToLittleEndian<quint32>((quint32)nTotalSize, pOut + 2);
-    qToLittleEndian<quint32>(54, pOut + 10);
-    qToLittleEndian<quint32>(40, pOut + 14);
-    qToLittleEndian<quint32>((quint32)nWidth, pOut + 18);
-    qToLittleEndian<quint32>((quint32)nHeight, pOut + 22);
-    qToLittleEndian<quint16>(1, pOut + 26);
-    qToLittleEndian<quint16>(24, pOut + 28);
 
     BIT_READER reader(pData, baPacked.size());
     reader.read(32);  // width and height
@@ -582,7 +584,7 @@ bool XNScripterArchive::decodeSpb(const QByteArray &baPacked, QByteArray *pResul
         }
         qint64 nSource = 0;
         for (qint32 y = 0; y < nHeight; y++) {
-            uchar *pRow = pOut + 54 + nStride * (nHeight - 1 - y);
+            uchar *pRow = pOut + SpbBmpHeaderSize + nStride * (nHeight - 1 - y);
             if (y & 1) {
                 for (qint32 x = nWidth - 1; x >= 0; x--) pRow[(qint64)x * 3 + nPlaneIndex] = pPlane[nSource++];
             } else {

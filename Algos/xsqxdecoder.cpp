@@ -629,15 +629,14 @@ bool XSQXDecoder::appendEntry(QByteArray *pbaTable, qint64 nDataOffset, qint64 n
     if ((nDataOffset < 0) || (nPackedSize < 0) || (nUncompressedSize < 0)) return false;
     if (pbaTable->size() > ((qint32)0x7fffffff - ENTRY_SIZE)) return false;
 
-    QByteArray baEntry(ENTRY_SIZE, (char)0);
-    quint8 *pEntry = (quint8 *)baEntry.data();
+    quint8 pEntry[ENTRY_SIZE] = {};
     qToLittleEndian<quint64>((quint64)nDataOffset, pEntry);
     qToLittleEndian<quint64>((quint64)nPackedSize, pEntry + 8);
     qToLittleEndian<quint64>((quint64)nUncompressedSize, pEntry + 16);
     qToLittleEndian<quint16>(nFlags, pEntry + 24);
     pEntry[26] = nFilter;
     pEntry[27] = nMethod;
-    pbaTable->append(baEntry);
+    pbaTable->append(reinterpret_cast<const char *>(pEntry), ENTRY_SIZE);
 
     quint8 *pData = (quint8 *)pbaTable->data();
     qToLittleEndian<quint32>((quint32)((pbaTable->size() - TABLE_HEADER_SIZE) / ENTRY_SIZE), pData + 4);
