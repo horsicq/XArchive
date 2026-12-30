@@ -536,7 +536,7 @@ bool XNScripterArchive::decodeSpb(const QByteArray &baPacked, QByteArray *pResul
     qToLittleEndian<quint16>(24, pHeader + 28);
 
     QByteArray baOut((int)nTotalSize, 0);
-    baOut.replace(0, SpbBmpHeaderSize, reinterpret_cast<const char *>(pHeader), SpbBmpHeaderSize);
+    baOut.replace(QByteArray::size_type(0), SpbBmpHeaderSize, reinterpret_cast<const char *>(pHeader), SpbBmpHeaderSize);
     uchar *pOut = reinterpret_cast<uchar *>(baOut.data());
 
     BIT_READER reader(pData, baPacked.size());
